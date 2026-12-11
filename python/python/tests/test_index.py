@@ -20,6 +20,7 @@ from lancedb.index import (
     IvfHnswSq,
     IvfHnswFlat,
     IvfRq,
+    IvfTurboQuant,
     Bitmap,
     LabelList,
     Fm,
@@ -1320,3 +1321,59 @@ async def test_custom_index_names_preserve_exist_ok(some_table, name, background
     assert (await some_table.index_stats(name)).num_indexed_rows == NROWS
     await some_table.drop_index(name)
     assert await some_table.list_indices() == []
+
+
+def _turboquant_rows():
+    vectors = pa.array(
+        [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0]],
+        type=pa.list_(pa.float32(), 3),
+    )
+    return pa.table({"vector": vectors, "id": [0, 1, 2, 3]})
+
+
+def test_turboquant_sync(tmp_path):
+    table = lancedb.connect(tmp_path).create_table("vectors", _turboquant_rows())
+    table.create_index("vector", config=IvfTurboQuant(num_partitions=1))
+
+    table = lancedb.connect(tmp_path).open_table("vectors")
+    index = list(table.list_indices())[0]
+    assert index.index_type == "IvfTurboQuant"
+    assert index.columns == ["vector"]
+    assert index.index_details["compression"]["num_bits"] == 4
+    stats = table.index_stats(index.name)
+    assert stats.index_type == "IVF_TURBOQUANT"
+    assert stats.distance_type == "cosine"
+    assert stats.num_indexed_rows == 4
+
+    query = table.search([0, 1, 0]).distance_type("cosine").refine_factor(4).limit(1)
+    assert query.to_list()[0]["id"] == 1
+
+
+@pytest.mark.asyncio
+async def test_turboquant_async(db_async):
+    table = await db_async.create_table("vectors", _turboquant_rows())
+    await table.create_index(
+        "vector",
+        config=IvfTurboQuant(distance_type="dot", num_bits=3, num_partitions=1),
+    )
+    index = list(await table.list_indices())[0]
+    assert index.index_details["compression"]["num_bits"] == 3
+
+    query = await table.search([0, 0, 1])
+    result = await query.distance_type("dot").refine_factor(4).limit(1).to_arrow()
+    assert result["id"].to_pylist() == [2]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "config, match",
+    [
+        (IvfTurboQuant(num_bits=2), "num_bits must be 3 or 4"),
+        (IvfTurboQuant(num_bits=256), "num_bits must be 3 or 4"),
+        (IvfTurboQuant(distance_type="l2"), "supports cosine and dot"),
+    ],
+)
+async def test_turboquant_invalid_config(some_table, config, match):
+    with pytest.raises(ValueError, match=match):
+        await some_table.create_index("vector", config=config)
+    assert list(await some_table.list_indices()) == []

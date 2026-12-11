@@ -371,6 +371,56 @@ impl IvfRqIndexBuilder {
     }
 }
 
+/// Builds an Embedded IVF index using TurboQuant compressed vector codes.
+///
+/// Use Float32 vectors with 2 through 4096 coordinates. The default is cosine
+/// distance with 4 bits per coordinate. Dot distance and 3-bit codes are also
+/// supported. The bit width includes the residual correction bit.
+///
+/// ```
+/// use lancedb::index::{Index, vector::IvfTurboQuantIndexBuilder};
+/// use lancedb::DistanceType;
+///
+/// let index = Index::IvfTurboQuant(
+///     IvfTurboQuantIndexBuilder::default()
+///         .distance_type(DistanceType::Dot)
+///         .num_bits(3),
+/// );
+/// ```
+#[derive(Debug, Clone)]
+pub struct IvfTurboQuantIndexBuilder {
+    pub(crate) distance_type: DistanceType,
+    pub(crate) num_partitions: Option<u32>,
+    pub(crate) num_bits: u8,
+    pub(crate) sample_rate: u32,
+    pub(crate) max_iterations: u32,
+    pub(crate) target_partition_size: Option<u32>,
+}
+
+impl Default for IvfTurboQuantIndexBuilder {
+    fn default() -> Self {
+        Self {
+            distance_type: DistanceType::Cosine,
+            num_partitions: None,
+            num_bits: 4,
+            sample_rate: 256,
+            max_iterations: 50,
+            target_partition_size: None,
+        }
+    }
+}
+
+impl IvfTurboQuantIndexBuilder {
+    impl_distance_type_setter!();
+    impl_ivf_params_setter!();
+
+    /// Set the total bits per coordinate to 3 or 4.
+    pub fn num_bits(mut self, num_bits: u8) -> Self {
+        self.num_bits = num_bits;
+        self
+    }
+}
+
 /// Builder for an IVF HNSW PQ index.
 ///
 /// This index is a combination of IVF and HNSW.

@@ -25,6 +25,7 @@ use lance_index::vector::hnsw::builder::HnswBuildParams;
 use lance_index::vector::ivf::IvfBuildParams;
 use lance_index::vector::pq::PQBuildParams;
 use lance_index::vector::sq::builder::SQBuildParams;
+use lance_index::vector::turboquant::{TurboQuantBuildParams, TurboQuantizer};
 
 use crate::error::{Error, Result};
 
@@ -468,6 +469,28 @@ impl NativeTable {
                 );
                 Ok(Box::new(lance_idx_params))
             }
+            Index::IvfTurboQuant(index) => {
+                Self::validate_index_type(
+                    field,
+                    "IVF_TURBOQUANT",
+                    |data_type| matches!(data_type, DataType::FixedSizeList(item, _) if item.data_type() == &DataType::Float32),
+                )?;
+                let dimension = Self::get_vector_dimension(field)? as usize;
+                let distance = index.distance_type.into();
+                TurboQuantizer::validate_options(dimension, index.num_bits, distance)?;
+                let ivf = Self::build_ivf_params(
+                    index.num_partitions,
+                    index.target_partition_size,
+                    index.sample_rate,
+                    index.max_iterations,
+                );
+                let params = TurboQuantBuildParams {
+                    num_bits: index.num_bits,
+                };
+                Ok(Box::new(VectorIndexParams::with_ivf_turboquant_params(
+                    distance, ivf, params,
+                )))
+            }
             Index::IvfHnswPq(index) => {
                 Self::validate_index_type(field, "IVF HNSW PQ", supported_vector_data_type)?;
                 let dim = Self::get_vector_dimension(field)?;
@@ -574,6 +597,7 @@ impl NativeTable {
             | Index::IvfSq(_)
             | Index::IvfPq(_)
             | Index::IvfRq(_)
+            | Index::IvfTurboQuant(_)
             | Index::IvfHnswPq(_)
             | Index::IvfHnswSq(_)
             | Index::IvfHnswFlat(_) => IndexType::Vector,
@@ -3135,6 +3159,48 @@ mod tests {
         let result = table.list_indices().await.unwrap();
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].index_type, crate::index::IndexType::Bitmap);
+    }
+
+    #[tokio::test]
+    async fn test_create_turboquant_index() {
+        use crate::DistanceType;
+        use crate::index::{IndexType, vector::IvfTurboQuantIndexBuilder};
+
+        let conn = connect("memory://").execute().await.unwrap();
+        let vectors = FixedSizeListArray::try_new(
+            Arc::new(Field::new("item", DataType::Float32, true)),
+            3,
+            Arc::new(Float32Array::from(vec![1., 0., 0., 0., 1., 0., 0., 0., 1.])),
+            None,
+        )
+        .unwrap();
+        let batch =
+            RecordBatch::try_from_iter([("vector", Arc::new(vectors) as ArrayRef)]).unwrap();
+        let table = conn.create_table("vectors", batch).execute().await.unwrap();
+        let builder = IvfTurboQuantIndexBuilder::default().num_partitions(1);
+
+        let err = table
+            .create_index(
+                &["vector"],
+                Index::IvfTurboQuant(builder.clone().num_bits(2)),
+            )
+            .execute()
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("num_bits must be 3 or 4"));
+
+        table
+            .create_index(&["vector"], Index::IvfTurboQuant(builder))
+            .execute()
+            .await
+            .unwrap();
+
+        let indices = table.list_indices().await.unwrap();
+        assert_eq!(indices[0].index_type, IndexType::IvfTurboQuant);
+        let stats = table.index_stats(&indices[0].name).await.unwrap().unwrap();
+        assert_eq!(stats.index_type, IndexType::IvfTurboQuant);
+        assert_eq!(stats.distance_type, Some(DistanceType::Cosine));
+        assert_eq!(stats.num_indexed_rows, 3);
     }
 
     #[tokio::test]

@@ -928,6 +928,12 @@ impl<S: HttpSend> RemoteTable<S> {
             Index::IvfHnswSq(p) => ("IVF_HNSW_SQ", Some(to_json(p)?)),
             Index::IvfHnswFlat(p) => ("IVF_HNSW_FLAT", Some(to_json(p)?)),
             Index::IvfRq(p) => ("IVF_RQ", Some(to_json(p)?)),
+            Index::IvfTurboQuant(_) => {
+                return Err(Error::NotSupported {
+                    message: "IVF_TURBOQUANT index creation is available in LanceDB Embedded"
+                        .into(),
+                });
+            }
             Index::BTree(p) => ("BTREE", Some(to_json(p)?)),
             Index::Bitmap(p) => ("BITMAP", Some(to_json(p)?)),
             Index::LabelList(p) => ("LABEL_LIST", Some(to_json(p)?)),

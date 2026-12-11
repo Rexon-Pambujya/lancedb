@@ -6355,6 +6355,7 @@ impl BaseTable for NativeTable {
                 | crate::index::IndexType::IvfSq
                 | crate::index::IndexType::IvfPq
                 | crate::index::IndexType::IvfRq
+                | crate::index::IndexType::IvfTurboQuant
                 | crate::index::IndexType::IvfHnswPq
                 | crate::index::IndexType::IvfHnswSq
                 | crate::index::IndexType::IvfHnswFlat

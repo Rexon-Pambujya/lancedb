@@ -1134,6 +1134,38 @@ class IvfRq:
 # The API reference renders this module with a single mkdocstrings directive,
 # which only picks up names listed here. New public names must be added to this
 # list, or they will silently go undocumented.
+@dataclass
+class IvfTurboQuant:
+    """An Embedded IVF index with TurboQuant compression.
+
+    The indexed column must contain Float32 vectors with 2 through 4096
+    coordinates. Use cosine or dot distance. The bit width includes the
+    residual correction bit.
+
+    Attributes
+    ----------
+    distance_type: str, default "cosine"
+        Distance metric used to build and search the index.
+    num_bits: int, default 4
+        Number of bits per coordinate. Use 3 or 4.
+    num_partitions: int, optional
+        Number of IVF partitions. Lance chooses the count when omitted.
+    max_iterations: int, default 50
+        Maximum iterations when training the IVF partitions.
+    sample_rate: int, default 256
+        Number of training vectors sampled per IVF partition.
+    target_partition_size: int, optional
+        Target number of vectors per partition when Lance chooses the count.
+    """
+
+    distance_type: Literal["cosine", "dot"] = "cosine"
+    num_bits: Literal[3, 4] = 4
+    num_partitions: Optional[int] = None
+    max_iterations: int = 50
+    sample_rate: int = 256
+    target_partition_size: Optional[int] = None
+
+
 __all__ = [
     "BTree",
     "IvfPq",
@@ -1142,6 +1174,7 @@ __all__ = [
     "IvfHnswFlat",
     "IvfSq",
     "IvfRq",
+    "IvfTurboQuant",
     "IvfFlat",
     "HnswPq",
     "HnswSq",

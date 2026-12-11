@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use lance_index::progress::IndexBuildProgress;
 use lancedb::index::vector::{
     IvfFlatIndexBuilder, IvfHnswFlatIndexBuilder, IvfHnswPqIndexBuilder, IvfHnswSqIndexBuilder,
-    IvfPqIndexBuilder, IvfRqIndexBuilder, IvfSqIndexBuilder,
+    IvfPqIndexBuilder, IvfRqIndexBuilder, IvfSqIndexBuilder, IvfTurboQuantIndexBuilder,
 };
 use lancedb::index::{
     Index as LanceDbIndex, IndexType,
@@ -359,6 +359,31 @@ pub fn extract_index_params(source: &Option<Bound<'_, PyAny>>) -> PyResult<Lance
                 }
                 Ok(LanceDbIndex::IvfRq(ivf_rq_builder))
             }
+            "IvfTurboQuant" => {
+                let params = source.extract::<IvfTurboQuantParams>()?;
+                let distance_type = parse_distance_type(params.distance_type)?;
+                let num_bits = u8::try_from(params.num_bits)
+                    .ok()
+                    .filter(|bits| matches!(bits, 3 | 4))
+                    .ok_or_else(|| {
+                        PyValueError::new_err(format!(
+                            "IVF_TURBOQUANT num_bits must be 3 or 4, got {}",
+                            params.num_bits
+                        ))
+                    })?;
+                let mut builder = IvfTurboQuantIndexBuilder::default()
+                    .distance_type(distance_type)
+                    .num_bits(num_bits)
+                    .max_iterations(params.max_iterations)
+                    .sample_rate(params.sample_rate);
+                if let Some(num_partitions) = params.num_partitions {
+                    builder = builder.num_partitions(num_partitions);
+                }
+                if let Some(target_partition_size) = params.target_partition_size {
+                    builder = builder.target_partition_size(target_partition_size);
+                }
+                Ok(LanceDbIndex::IvfTurboQuant(builder))
+            }
             "HnswPq" => {
                 let params = source.extract::<IvfHnswPqParams>()?;
                 let distance_type = parse_distance_type(params.distance_type)?;
@@ -502,6 +527,16 @@ struct IvfRqParams {
     distance_type: String,
     num_partitions: Option<u32>,
     num_bits: Option<u32>,
+    max_iterations: u32,
+    sample_rate: u32,
+    target_partition_size: Option<u32>,
+}
+
+#[derive(FromPyObject)]
+struct IvfTurboQuantParams {
+    distance_type: String,
+    num_bits: i64,
+    num_partitions: Option<u32>,
     max_iterations: u32,
     sample_rate: u32,
     target_partition_size: Option<u32>,

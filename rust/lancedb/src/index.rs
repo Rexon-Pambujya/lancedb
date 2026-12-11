@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use vector::IvfFlatIndexBuilder;
 
-use crate::index::vector::IvfRqIndexBuilder;
+use crate::index::vector::{IvfRqIndexBuilder, IvfTurboQuantIndexBuilder};
 use crate::utils::{supported_vector_data_type, supports_btree_field};
 use crate::{DistanceType, Error, Result, job::Job, table::BaseTable};
 
@@ -167,6 +167,8 @@ pub enum Index {
 
     /// IVF index with RabitQ Quantization
     IvfRq(IvfRqIndexBuilder),
+    /// IVF with TurboQuant compression for Float32 vectors.
+    IvfTurboQuant(IvfTurboQuantIndexBuilder),
 
     /// IVF-HNSW index with Product Quantization
     /// It is a variant of the HNSW algorithm that uses product quantization to compress the vectors.
@@ -471,6 +473,9 @@ pub enum IndexType {
     IvfPq,
     #[serde(alias = "IVF_RQ")]
     IvfRq,
+    /// IVF with TurboQuant compression.
+    #[serde(alias = "IVF_TURBOQUANT")]
+    IvfTurboQuant,
     #[serde(alias = "IVF_HNSW_PQ")]
     IvfHnswPq,
     #[serde(alias = "IVF_HNSW_SQ")]
@@ -536,6 +541,7 @@ impl std::fmt::Display for IndexType {
             Self::IvfSq => write!(f, "IVF_SQ"),
             Self::IvfPq => write!(f, "IVF_PQ"),
             Self::IvfRq => write!(f, "IVF_RQ"),
+            Self::IvfTurboQuant => write!(f, "IVF_TURBOQUANT"),
             Self::IvfHnswPq => write!(f, "IVF_HNSW_PQ"),
             Self::IvfHnswSq => write!(f, "IVF_HNSW_SQ"),
             Self::IvfHnswFlat => write!(f, "IVF_HNSW_FLAT"),
@@ -572,6 +578,7 @@ impl std::str::FromStr for IndexType {
             "IVF_SQ" => Ok(Self::IvfSq),
             "IVF_PQ" => Ok(Self::IvfPq),
             "IVF_RQ" => Ok(Self::IvfRq),
+            "IVF_TURBOQUANT" => Ok(Self::IvfTurboQuant),
             "IVF_HNSW_PQ" => Ok(Self::IvfHnswPq),
             "IVF_HNSW_SQ" => Ok(Self::IvfHnswSq),
             "IVF_HNSW_FLAT" => Ok(Self::IvfHnswFlat),

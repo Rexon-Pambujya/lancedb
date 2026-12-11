@@ -91,6 +91,7 @@ from .index import (
     IvfSq,
     Bitmap,
     IvfRq,
+    IvfTurboQuant,
     LabelList,
     Fm,
     NGram,
@@ -444,6 +445,7 @@ IndexConfigType = Union[
     IvfPq,
     IvfSq,
     IvfRq,
+    IvfTurboQuant,
     HnswFlat,
     HnswPq,
     HnswSq,
@@ -3301,7 +3303,7 @@ class Table(ABC):
             For legacy API: the distance metric ("l2", "cosine", "dot", "hamming").
         config : IndexConfigType, optional
             The index configuration object. If provided, uses the new unified API.
-            Can be one of: IvfFlat, IvfPq, IvfSq, IvfRq, HnswPq, HnswSq,
+            Can be one of: IvfFlat, IvfPq, IvfSq, IvfRq, IvfTurboQuant, HnswPq, HnswSq,
             BTree, Bitmap, LabelList, Fm, NGram, ZoneMap, RTree, ScalarPlugin,
             BloomFilter, FTS.
         replace : bool, default True
@@ -7273,7 +7275,7 @@ class LanceTable(Table):
             For legacy API: the distance metric ("l2", "cosine", "dot", "hamming").
         config : IndexConfigType, optional
             The index configuration object. If provided, uses the new unified API.
-            Can be one of: IvfFlat, IvfPq, IvfSq, IvfRq, HnswPq, HnswSq,
+            Can be one of: IvfFlat, IvfPq, IvfSq, IvfRq, IvfTurboQuant, HnswPq, HnswSq,
             BTree, Bitmap, LabelList, Fm, NGram, ZoneMap, RTree, ScalarPlugin,
             BloomFilter, FTS.
         replace : bool, default True
@@ -10054,6 +10056,7 @@ class AsyncTable:
                 IvfFlat,
                 IvfPq,
                 IvfRq,
+                IvfTurboQuant,
                 HnswPq,
                 HnswSq,
                 HnswFlat,
@@ -10143,6 +10146,7 @@ class AsyncTable:
                     IvfSq,
                     IvfPq,
                     IvfRq,
+                    IvfTurboQuant,
                     HnswPq,
                     HnswSq,
                     HnswFlat,
@@ -10200,6 +10204,7 @@ class AsyncTable:
                 IvfFlat,
                 IvfPq,
                 IvfRq,
+                IvfTurboQuant,
                 HnswPq,
                 HnswSq,
                 HnswFlat,
@@ -12903,6 +12908,7 @@ class IndexStatistics:
         "IVF_SQ",
         "IVF_PQ",
         "IVF_RQ",
+        "IVF_TURBOQUANT",
         "IVF_HNSW_SQ",
         "IVF_HNSW_PQ",
         "IVF_HNSW_FLAT",

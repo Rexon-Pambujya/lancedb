@@ -380,6 +380,9 @@ impl NativeTable {
             Index::IvfPq(params) => vector_index_request(column, "IVF_PQ", &field, params)?,
             Index::IvfSq(params) => vector_index_request(column, "IVF_SQ", &field, params)?,
             Index::IvfRq(params) => vector_index_request(column, "IVF_RQ", &field, params)?,
+            Index::IvfTurboQuant(_) => {
+                return Err(unsupported_option("CreateTableIndex", "IVF_TURBOQUANT"));
+            }
             Index::IvfHnswFlat(params) => {
                 vector_index_request(column, "IVF_HNSW_FLAT", &field, params)?
             }

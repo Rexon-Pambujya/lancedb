@@ -436,6 +436,20 @@ Upgrade readers to versions that support multi-bit IVF_RQ before creating indexe
 
 See this [blog post](https://lancedb.com/blog/feature-rabitq-quantization/) for further discussion and benchmarking of LanceDB's RaBitQ implementation.
 
+#### TurboQuant
+
+Use TurboQuant in LanceDB Embedded with a Float32 vector column of 2 through
+4096 dimensions. It supports cosine and dot distance, and 3 or 4 bits per
+coordinate including the residual correction bit. The default is 4-bit cosine.
+Choose the same distance metric when searching the index.
+
+```python
+from lancedb.index import IvfTurboQuant
+
+table.create_index("vector", config=IvfTurboQuant(num_bits=4))
+results = table.search(query_vector).distance_type("cosine").limit(10).to_list()
+```
+
 #### Scalar Quantization (SQ)
 Scalar quantization quantizes each entry of a vector independently, by simply replacing it with the closest of a pre-defined set of values. 
 In practice, it often uses $8$ bits per dimension of a vector, and supports very fast encoding and decoding.
