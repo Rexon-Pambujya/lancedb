@@ -1238,6 +1238,7 @@ def test_index_statistics_index_type_lists_all_supported_values():
         "IVF_SQ",
         "IVF_PQ",
         "IVF_RQ",
+        "IVF_TURBOQUANT",
         "IVF_HNSW_SQ",
         "IVF_HNSW_PQ",
         "IVF_HNSW_FLAT",
